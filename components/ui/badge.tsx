@@ -1,24 +1,89 @@
+"use client"
+
 import * as React from "react"
+import { motion, type HTMLMotionProps } from "framer-motion"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
+// ─── Variants ────────────────────────────────────────────────────────────────
+
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-none border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  [
+    // Base glass pill
+    "inline-flex h-fit w-fit shrink-0 items-center justify-center gap-1",
+    "rounded-full px-2.5 py-0.5",
+    "text-xs font-medium whitespace-nowrap",
+    "border backdrop-blur-sm",
+    "transition-all duration-200",
+    "[&>svg]:pointer-events-none [&>svg]:size-3",
+  ],
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive:
-          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
-        outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-        ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
+        // ── Count / notification ───────────────────────────────────────────
+        /** Unread message count — indigo pill */
+        unread: [
+          "bg-indigo-500/25 border-indigo-500/40 text-indigo-200",
+          "shadow-[0_0_8px_rgba(99,102,241,0.3)]",
+        ],
+        // ── Presence ──────────────────────────────────────────────────────
+        /** Online — green pulse */
+        online: [
+          "bg-emerald-500/20 border-emerald-500/35 text-emerald-300",
+          "shadow-[0_0_8px_rgba(52,211,153,0.25)]",
+        ],
+        /** Away — yellow */
+        away: [
+          "bg-amber-500/20 border-amber-500/35 text-amber-300",
+          "shadow-[0_0_8px_rgba(251,191,36,0.2)]",
+        ],
+        /** Offline — muted gray */
+        offline: [
+          "bg-white/6 border-white/10 text-white/40",
+        ],
+        /** Busy — red */
+        busy: [
+          "bg-red-500/20 border-red-500/35 text-red-300",
+          "shadow-[0_0_8px_rgba(248,113,113,0.25)]",
+        ],
+        // ── Role badges ───────────────────────────────────────────────────
+        /** Owner — gold */
+        owner: [
+          "bg-amber-400/20 border-amber-400/40 text-amber-300",
+          "shadow-[0_0_8px_rgba(251,191,36,0.25)]",
+        ],
+        /** Admin — violet */
+        admin: [
+          "bg-violet-500/20 border-violet-500/40 text-violet-300",
+          "shadow-[0_0_8px_rgba(139,92,246,0.25)]",
+        ],
+        /** Member — slate */
+        member: [
+          "bg-white/6 border-white/10 text-white/55",
+        ],
+        // ── Status / generic ──────────────────────────────────────────────
+        /** Default indigo glass */
+        default: [
+          "bg-indigo-500/15 border-indigo-500/25 text-indigo-300",
+        ],
+        /** Success green */
+        success: [
+          "bg-emerald-500/20 border-emerald-500/35 text-emerald-300",
+        ],
+        /** Error red */
+        destructive: [
+          "bg-red-500/15 border-red-500/25 text-red-400",
+        ],
+        /** Muted outline */
+        outline: [
+          "bg-transparent border-white/15 text-white/60",
+        ],
+        /** Secondary muted */
+        secondary: [
+          "bg-white/8 border-white/12 text-white/70",
+        ],
       },
     },
     defaultVariants: {
@@ -27,22 +92,85 @@ const badgeVariants = cva(
   }
 )
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+export interface BadgeProps
+  extends Omit<HTMLMotionProps<"span">, "children">,
+    VariantProps<typeof badgeVariants> {
+  asChild?: boolean
+  /** Render a pulsing dot indicator alongside the text */
+  pulse?: boolean
+  children?: React.ReactNode
+}
+
+// ─── Pulse dot ────────────────────────────────────────────────────────────────
+
+const PULSE_COLORS: Record<string, string> = {
+  online:   "bg-emerald-400",
+  away:     "bg-amber-400",
+  busy:     "bg-red-400",
+  unread:   "bg-indigo-400",
+  default:  "bg-indigo-400",
+  success:  "bg-emerald-400",
+}
+
+function PulseDot({ variant }: { variant?: string | null }) {
+  const color = PULSE_COLORS[variant ?? "default"] ?? "bg-white/50"
+  return (
+    <span className="relative flex size-1.5 shrink-0">
+      <motion.span
+        className={cn("absolute inset-0 rounded-full opacity-70", color)}
+        animate={{ scale: [1, 2, 1], opacity: [0.7, 0, 0.7] }}
+        transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
+      />
+      <span className={cn("relative inline-flex size-1.5 rounded-full", color)} />
+    </span>
+  )
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
 function Badge({
   className,
   variant = "default",
   asChild = false,
+  pulse = false,
+  children,
   ...props
-}: React.ComponentProps<"span"> &
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : "span"
+}: BadgeProps) {
+  // Determine whether to show a pulse dot automatically for presence variants
+  const showPulse =
+    pulse ||
+    variant === "online" ||
+    variant === "away" ||
+    variant === "unread"
+
+  if (asChild) {
+    return (
+      <Slot.Root
+        data-slot="badge"
+        data-variant={variant}
+        className={cn(badgeVariants({ variant }), className)}
+        {...(props as React.ComponentProps<"span">)}
+      >
+        {children}
+      </Slot.Root>
+    )
+  }
 
   return (
-    <Comp
+    <motion.span
       data-slot="badge"
       data-variant={variant}
+      initial={{ opacity: 0, scale: 0.85 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
       className={cn(badgeVariants({ variant }), className)}
-      {...props}
-    />
+      {...(props as HTMLMotionProps<"span">)}
+    >
+      {showPulse && <PulseDot variant={variant} />}
+      {children}
+    </motion.span>
   )
 }
 
