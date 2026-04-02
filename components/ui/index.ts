@@ -142,7 +142,7 @@ export { ScrollArea, ScrollBar } from "./scroll-area"
 export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent } from "./card"
 export { Separator } from "./separator"
 export { AspectRatio } from "./aspect-ratio"
-export { Resizable, ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable"
+export { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable"
 
 // ─── Navigation ───────────────────────────────────────────────────────────────
 
